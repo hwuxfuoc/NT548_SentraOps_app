@@ -1,8 +1,15 @@
+import logging
+
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from fastapi.concurrency import run_in_threadpool
 from prometheus_fastapi_instrumentator import Instrumentator
-from app.rag import query as rag_query, call_ollama
+from pydantic import BaseModel
+
 from app.guardrail import check_input, check_output
+from app.rag import call_ollama
+from app.rag import query as rag_query
+
+logger = logging.getLogger("sentraops")
 
 app = FastAPI(title="SentraOps")
 
@@ -32,14 +39,15 @@ async def chat(request: ChatRequest):
     if not is_safe:
         return ChatResponse(response="", blocked=True, block_reason=reason)
 
-    # RAG: lấy context từ ChromaDB
-    context = rag_query(request.query)
-
-    # LLM inference
     try:
+        # RAG: lấy context từ ChromaDB (hàm đồng bộ -> chạy trong threadpool, không chặn event loop)
+        context = await run_in_threadpool(rag_query, request.query)
+        # LLM inference
         response_text = await call_ollama(request.query, context)
-    except Exception as e:
-        raise HTTPException(status_code=503, detail=f"Ollama error: {str(e)}")
+    except Exception as exc:
+        # Chroma hoặc Ollama lỗi -> 503, log chi tiết nhưng không trả stacktrace cho client
+        logger.exception("RAG pipeline failed")
+        raise HTTPException(status_code=503, detail="LLM backend unavailable") from exc
 
     # Output guardrail
     is_safe, reason = check_output(response_text)
