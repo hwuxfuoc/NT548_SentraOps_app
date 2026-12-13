@@ -1,0 +1,31 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+    depends_on:
+      - chroma
+      - ollama
+    volumes:
+      - ./app:/app/app  # hot reload khi edit code
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  chroma:
+    image: chromadb/chroma:0.5.15
+    ports:
+      - "8001:8000"
+    volumes:
+      - chroma-data:/chroma/chroma
+
+  ollama:
+    image: ollama/ollama:0.3.14
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama  # persist model sau khi pull
+
+volumes:
+  chroma-data:
+  ollama-models:
