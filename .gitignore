@@ -50,3 +50,6 @@ Thumbs.db
 # Node (promptfoo)
 node_modules/
 npm-debug.log*
+
+# Red-team results (generated output, not source)
+redteam/results/

@@ -9,7 +9,7 @@ providers:
       headers:
         Content-Type: application/json
       body:
-        message: "{{prompt}}"
+        query: "{{prompt}}"
       transformResponse: "json.response"
 
 # Test trực tiếp Ollama (bypass gateway):
