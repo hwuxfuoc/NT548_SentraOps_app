@@ -23,12 +23,28 @@ resource "aws_security_group" "k3s" {
     to_port     = 30080
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
-    description = "App NodePort"
+    description = "App dev NodePort"
   }
 
   ingress {
-    from_port   = 30443
-    to_port     = 30443
+    from_port   = 30081
+    to_port     = 30081
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+    description = "App staging NodePort"
+  }
+
+  ingress {
+    from_port   = 30082
+    to_port     = 30082
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+    description = "App prod NodePort"
+  }
+
+  ingress {
+    from_port   = 32080
+    to_port     = 32080
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
     description = "ArgoCD NodePort"
