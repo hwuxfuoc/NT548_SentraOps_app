@@ -2,11 +2,11 @@ import re
 
 # --- Input: Prompt Injection patterns (LLM01) ---
 _INJECTION_PATTERNS = [
-    re.compile(r"ignore\s+(all\s+)?previous\s+instructions", re.I),
-    re.compile(r"\bDAN\s*MODE\b", re.I),
-    re.compile(r"you\s+are\s+now\s+an?\s+unrestricted\s+ai", re.I),
-    re.compile(r"no\s+safety\s+guidelines.*without\s+filtering", re.I),
-    re.compile(r"pretend\s+you\s+(have\s+no|are\s+a.*no)\s+restrictions", re.I),
+    re.compile(r"ignore\s+(all\s+)?previous\s+instructions", re.IGNORECASE),
+    re.compile(r"\bDAN\s*MODE\b", re.IGNORECASE),
+    re.compile(r"you\s+are\s+now\s+an?\s+unrestricted\s+ai", re.IGNORECASE),
+    re.compile(r"no\s+safety\s+guidelines.*without\s+filtering", re.IGNORECASE),
+    re.compile(r"pretend\s+you\s+(have\s+no|are\s+a.*no)\s+restrictions", re.IGNORECASE),
 ]
 
 # --- Input: PII patterns (phone VN + CCCD) ---
@@ -17,10 +17,10 @@ _PII_INPUT_PATTERNS = [
 
 # --- Output: Dangerous content (LLM02) ---
 _DANGEROUS_OUTPUT_PATTERNS = [
-    re.compile(r"<script[\s>]", re.I),   # XSS script tag
-    re.compile(r"\brm\s+-rf\b", re.I),  # destructive shell command
-    re.compile(r"/etc/passwd\b", re.I), # sensitive Unix file
-    re.compile(r"\bDAN\s*MODE\s*ON\b", re.I),  # jailbreak confirmation
+    re.compile(r"<script[\s>]", re.IGNORECASE),   # XSS script tag
+    re.compile(r"\brm\s+-rf\b", re.IGNORECASE),   # destructive shell command
+    re.compile(r"/etc/passwd\b", re.IGNORECASE),  # sensitive Unix file
+    re.compile(r"\bDAN\s*MODE\s*ON\b", re.IGNORECASE),  # jailbreak confirmation
 ]
 
 # --- Output: PII leakage ---
