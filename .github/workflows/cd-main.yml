@@ -131,16 +131,22 @@ jobs:
       - name: Wait for dev deployment
         run: |
           echo "Waiting for ArgoCD sync and pod ready..."
-          sleep 60
-          for i in $(seq 1 10); do
-            STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://35.75.47.226:30080/health)
+          sleep 90
+          READY=false
+          for i in $(seq 1 15); do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 http://35.75.47.226:30080/health || echo "000")
             if [ "$STATUS" = "200" ]; then
               echo "App is ready"
+              READY=true
               break
             fi
-            echo "Attempt $i: status $STATUS, waiting..."
-            sleep 10
+            echo "Attempt $i/15: status $STATUS, waiting 15s..."
+            sleep 15
           done
+          if [ "$READY" != "true" ]; then
+            echo "ERROR: App did not become ready after retries"
+            exit 1
+          fi
 
       - name: Run smoke tests
         run: |
