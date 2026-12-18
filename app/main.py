@@ -11,6 +11,8 @@ from app.rag import query as rag_query
 
 logger = logging.getLogger("sentraops")
 
+raise RuntimeError("Simulated crash for demo")
+
 app = FastAPI(title="SentraOps")
 
 # Expose /metrics cho Prometheus
