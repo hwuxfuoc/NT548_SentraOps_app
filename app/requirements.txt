@@ -8,3 +8,6 @@ sentence-transformers==5.6.0
 
 # Metrics
 prometheus-fastapi-instrumentator==7.0.0
+
+# demo/security-violation: CVE test
+Pillow==9.0.0
