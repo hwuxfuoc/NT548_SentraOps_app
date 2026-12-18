@@ -1,5 +1,5 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
 exec > >(tee /var/log/user-data.log) 2>&1
 echo "user_data started at $(date)"
@@ -14,9 +14,21 @@ mkswap /swapfile
 swapon /swapfile
 echo '/swapfile none swap sw 0 0' >> /etc/fstab
 
-# Lấy public IP từ metadata endpoint trước khi cài k3s
-PUBLIC_IP=$(curl -s http://169.254.169.254/latest/meta-data/public-ipv4)
-PRIVATE_IP=$(curl -s http://169.254.169.254/latest/meta-data/local-ipv4)
+# Lấy IMDSv2 token (bắt buộc vì main.tf enforce http_tokens=required)
+IMDS_TOKEN=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" \
+  -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
+
+PUBLIC_IP=$(curl -s -H "X-aws-ec2-metadata-token: ${IMDS_TOKEN}" \
+  http://169.254.169.254/latest/meta-data/public-ipv4)
+PRIVATE_IP=$(curl -s -H "X-aws-ec2-metadata-token: ${IMDS_TOKEN}" \
+  http://169.254.169.254/latest/meta-data/local-ipv4)
+
+if [[ -z "${PUBLIC_IP}" ]]; then
+  echo "ERROR: Could not retrieve public IP from IMDS — aborting"
+  exit 1
+fi
+
+echo "Public IP: ${PUBLIC_IP} | Private IP: ${PRIVATE_IP}"
 
 # Cấu hình tls-san trước khi cài — k3s sẽ include public IP trong cert ngay lúc init
 mkdir -p /etc/rancher/k3s
@@ -29,7 +41,16 @@ EOF
 # Cài k3s
 curl -sfL https://get.k3s.io | sh -
 
-sleep 15
+# Chờ k3s sẵn sàng (tối đa 60s)
+for i in $(seq 1 12); do
+  if systemctl is-active --quiet k3s; then
+    echo "k3s active after $((i * 5))s"
+    break
+  fi
+  echo "Waiting for k3s... ($((i * 5))s)"
+  sleep 5
+done
+
 systemctl is-active k3s
 
 # Kubeconfig cho user ubuntu — trỏ thẳng đến public IP (cert đã có SAN)
